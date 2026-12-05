@@ -765,7 +765,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:29';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:30';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -887,10 +887,10 @@ function openZoom(list,btn){   // 放大字：成個畫面淨係顯示撳嗰個�
 addEventListener('popstate',closeZoom);
 function closeLeave(){document.getElementById('leave')?.remove();}
 addEventListener('popstate',closeLeave);
-function askLeave(go){   // 「要離開嗎？」：大掣係繼續玩；離開要按住 1.5 秒先得
+function askLeave(go,inGame){   // 「要離開嗎？」：大掣係繼續玩；離開要按住 1.5 秒先得
   closeLeave();
   const d=document.createElement('div');d.id='leave';d.setAttribute('role','dialog');d.setAttribute('aria-label','要離開嗎');
-  d.innerHTML='<div class="lbox"><h2>要離開嗎？</h2><button class="lstay">▶ 繼續玩</button><button class="lgo"><i></i><span>按住這裡離開</span></button></div>';
+  d.innerHTML='<div class="lbox"><h2>要離開嗎？</h2><button class="lstay">'+(inGame?'▶ 繼續玩':'留在這裡')+'</button><button class="lgo"><i></i><span>按住這裡離開</span></button></div>';
   let t=0;const go_=d.querySelector('.lgo');
   const stop=()=>{clearTimeout(t);t=0;go_.classList.remove('holding');};
   const start=e=>{e.preventDefault();if(t)return;go_.classList.add('holding');t=setTimeout(()=>{t=0;closeLeave();go();},1500);};
@@ -899,7 +899,7 @@ function askLeave(go){   // 「要離開嗎？」：大掣係繼續玩；離開�
   go_.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat)start(e);});go_.addEventListener('keyup',stop);
   go_.addEventListener('contextmenu',e=>e.preventDefault());
   d.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('.lstay'))closeLeave();});
-  document.body.appendChild(d);d.querySelector('.lstay').focus();say('仲要唔要玩呀？','yue');
+  document.body.appendChild(d);d.querySelector('.lstay').focus();say(inGame?'仲要唔要玩呀？':'係咪要走呀？','yue');
 }
 let curU=null,pvT=0,popT=0,seqTok=0;
 function playAll(btn){   // 全部順序播放：每一組先讀題目，再逐張讀答案；讀到邊張邊張亮起，讀完自動停
@@ -2190,8 +2190,11 @@ const gd=fn=>{const g0=G;return()=>{if(G===g0)fn();};};   // 離開咗遊戲就�
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act;
-  // 遊戲入面撳返回／回家：先問清楚，唔好俾小朋友一撳就走
-  if((a==='home'||a==='subj')&&b.classList.contains('back')&&G&&app.querySelector('.gbody')&&!app.querySelector('.cele')){askLeave(a==='home'?navHome:navToSubject);return;}
+  // 所有「返回／回家」掣都要先確認，唔好俾小朋友一撳就走（完成畫面除外）
+  if(b.classList.contains('back')&&!app.querySelector('.cele')){
+    if(!b.dataset.ok){askLeave(()=>{if(document.body.contains(b)){b.dataset.ok='1';b.click();}},!!(G&&app.querySelector('.gbody')));return;}
+    delete b.dataset.ok;
+  }
   switch(a){
     case 'open':SUBJ=T.subjects.find(s=>s.id===b.dataset.id);navPush('subj',{id:SUBJ.id});renderSubject();window.scrollTo(0,0);break;
     case 'home':navHome();break;
