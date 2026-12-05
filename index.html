@@ -577,6 +577,11 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .listpanel .shufs .seqbtn.all{margin:0}.listpanel .shufs .zbtn{margin-right:auto}   /* 左：播放＋放大字；右：打亂次序（多咗「原本次序」都唔會推到左邊） */
 .listpanel .shufs+.small{margin:0 0 14px}
 @media (max-width:639px){.listpanel .shufs .seqbtn.all,.listpanel .shufs .shuf{flex:1 1 calc(50% - 5px);margin:0;padding:0 6px;font-size:15px}}
+.gbody{overflow-x:clip}
+.track .car{z-index:2}
+.track.win .car{transition:left 1.5s cubic-bezier(.45,0,.9,.6)}   /* 衝線：越開越快 */
+.track.win .flag{animation:wave .35s ease-in-out .7s 5}
+@keyframes wave{50%{transform:rotate(18deg) scale(1.25)}}
 </style>
 </head>
 <body>
@@ -708,7 +713,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:10';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:12';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1677,8 +1682,16 @@ function feedFly(b,q){
   b.style.transform=`translate(${(c.left+c.width/2-a.left-a.width/2)/UIZ}px,${(c.top+c.height/2-a.top-a.height/2)/UIZ}px) scale(.15)`;b.style.opacity='0';
   setTimeout(()=>{m.classList.add('chomp');},450);
 }
+function crossLine(){   // 最後一題答啱：車衝過終點旗，旗揮動、彩帶爆開
+  const tr=app.querySelector('.track'),car=tr&&tr.querySelector('.car'),flag=tr&&tr.querySelector('.flag');if(!car||!flag)return;
+  tr.classList.add('win');car.style.left='calc(100% + clamp(90px,17vw,150px))';
+  setTimeout(()=>{if(!document.body.contains(flag))return;const r=flag.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    for(let k=0;k<16;k++){const p=document.createElement('i');p.className='bst';p.textContent=rand(['🎉','🎊','⭐','✨']);const a=k/16*6.283,d=60+Math.random()*90;
+      p.style.cssText=`left:${cx}px;top:${cy}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`;document.body.appendChild(p);setTimeout(()=>p.remove(),900);}
+    toast('衝過終點啦！🏁',1300);},800);
+}
 function burst(el){   // 答啱：喺嗰粒掣爆出一把星星，車車向前衝
-  const car=app.querySelector('.track .car');if(car){G.carPct=trackPct(G.r+1);car.style.left=G.carPct+'%';}
+  const car=app.querySelector('.track .car');if(car){G.carPct=trackPct(G.r+1);car.style.left=G.carPct+'%';if(G.r+1>=G.total)crossLine();}
   if(!el)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   for(let k=0;k<9;k++){const p=document.createElement('i');p.className='bst';p.textContent=['⭐','✨','🌟','💛'][k%4];
     const a=k/9*6.283,d=70+Math.random()*50;p.style.cssText=`left:${cx}px;top:${cy}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-30}px`;
@@ -2014,7 +2027,7 @@ function ord(b){
   const n=+b.dataset.n;
   if(n===G.seq[G.si]){
     b.classList.remove('teach');b.classList.add('right');b.disabled=true;say(CN[n],'yue');G.si++;if(G.si>=G.seq.length)clearResume();
-    if(G.si>=G.seq.length){award(null,G.miss===0,G.lang,'r'+G.r);chime(true);afterSpeech(gd(()=>praiseThen(()=>{G.r++;G.r>=G.total?finish():orderRound();})),1300);}
+    if(G.si>=G.seq.length){award(null,G.miss===0,G.lang,'r'+G.r);chime(true);burst(null);afterSpeech(gd(()=>praiseThen(()=>{G.r++;G.r>=G.total?finish():orderRound();})),1300);}
   }else{
     G.miss++;chime(false);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');
   }
@@ -2051,7 +2064,7 @@ function pk(b){
   const c=G.cells[+b.dataset.i];
   if(c.b){
     b.classList.remove('teach');b.classList.add('right');b.disabled=true;chime(true);
-    if(++G.found===3){clearResume();award(null,G.miss===0,G.lang,'r'+G.r);chime(true);afterSpeech(gd(()=>praiseThen(()=>{G.r++;G.r>=G.total?finish():pickRound();})),1300);}
+    if(++G.found===3){clearResume();award(null,G.miss===0,G.lang,'r'+G.r);chime(true);burst(null);afterSpeech(gd(()=>praiseThen(()=>{G.r++;G.r>=G.total?finish():pickRound();})),1300);}
   }else{
     G.miss++;chime(false);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');say('呢個唔係'+G.nm,'yue');
   }
