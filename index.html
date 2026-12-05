@@ -324,10 +324,8 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 @keyframes chomp{0%{transform:scale(1)}30%{transform:scale(1.4,.8)}60%{transform:scale(.9,1.3) rotate(8deg)}100%{transform:scale(1)}}
 .track{display:flex;align-items:center;gap:6px;padding:0 4px}
 .lane{position:relative;flex:1;height:clamp(56px,11vw,84px);margin-right:clamp(46px,9vw,76px);border-bottom:5px dashed var(--rule)}
-.car{position:absolute;bottom:-6px;transform:scaleX(-1);font-size:clamp(46px,9vw,74px);line-height:1;transition:left .7s cubic-bezier(.3,1.4,.5,1)}
-.car.go{animation:vroom .7s}
+.car{position:absolute;bottom:-6px;transform:scaleX(-1);font-size:clamp(46px,9vw,74px);line-height:1;transition:left 1.4s ease-in-out}   /* 平平穩穩滑過去，唔好跳 */
 .flag{font-size:clamp(34px,6vw,52px);line-height:1;margin-left:-8px}
-@keyframes vroom{0%{transform:scaleX(-1) translateY(0)}40%{transform:scaleX(-1) translateY(-12px) rotate(8deg)}100%{transform:scaleX(-1)}}
 .bst{position:fixed;z-index:90;pointer-events:none;font-style:normal;font-size:26px;animation:bst .85s ease-out forwards}
 @keyframes bst{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2);opacity:0}}
 .dots{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
@@ -710,7 +708,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:06';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:09';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1663,7 +1661,7 @@ function renderGame(body){
 }
 const CARS_RUN=['🚗','🚒','🚌','🚓','🏎️','🚜'];
 const trackPct=r=>Math.min(100,Math.round(r/Math.max(1,G.total)*100));
-const dots=()=>{G.car=G.car||(G.mix&&G.mix.car)||rand(CARS_RUN);if(G.mix)G.mix.car=G.car;return `<div class="track" role="img" aria-label="第 ${G.r+1} 題，共 ${G.total} 題"><span class="lane"><b class="car" style="left:${trackPct(G.r)}%">${G.car}</b></span><span class="flag">🏁</span></div>`;};
+const dots=()=>{G.car=G.car||(G.mix&&G.mix.car)||rand(CARS_RUN);if(G.mix)G.mix.car=G.car;const to=trackPct(G.r),from=G.r===0?0:(G.carPct??to);G.carPct=to;if(from!==to)setTimeout(()=>{const c=app.querySelector('.track .car');if(c)c.style.left=to+'%';},60);return `<div class="track" role="img" aria-label="第 ${G.r+1} 題，共 ${G.total} 題"><span class="lane"><b class="car" style="left:${from}%">${G.car}</b></span><span class="flag">🏁</span></div>`;};
 function feedFly(b,q){
   const m=app.querySelector('.mascot');if(!m)return;
   if(q.deliver){
@@ -1680,7 +1678,7 @@ function feedFly(b,q){
   setTimeout(()=>{m.classList.add('chomp');},450);
 }
 function burst(el){   // 答啱：喺嗰粒掣爆出一把星星，車車向前衝
-  const car=app.querySelector('.track .car');if(car){car.style.left=trackPct(G.r+1)+'%';car.classList.add('go');}
+  const car=app.querySelector('.track .car');if(car){G.carPct=trackPct(G.r+1);car.style.left=G.carPct+'%';}
   if(!el)return;const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   for(let k=0;k<9;k++){const p=document.createElement('i');p.className='bst';p.textContent=['⭐','✨','🌟','💛'][k%4];
     const a=k/9*6.283,d=70+Math.random()*50;p.style.cssText=`left:${cx}px;top:${cy}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d-30}px`;
