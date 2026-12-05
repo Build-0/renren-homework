@@ -576,7 +576,7 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .listpanel .shufs .seqbtn.all{margin:0}.listpanel .shufs .zbtn{margin-right:auto}   /* 左：播放＋放大字；右：打亂次序（多咗「原本次序」都唔會推到左邊） */
 .listpanel .shufs+.small{margin:0 0 14px}
 @media (max-width:639px){.listpanel .shufs .seqbtn.all,.listpanel .shufs .shuf{flex:1 1 calc(50% - 5px);margin:0;padding:0 6px;font-size:15px}}
-.gbody{overflow-x:clip}
+html,body{overflow-x:clip}   /* 車衝線開出畫面唔出橫向捲軸；唔好喺 .gbody 裁，會裁走放大嘅答案卡 */
 .track .car{z-index:2}
 .track.win .car{transition:left 1.5s cubic-bezier(.45,0,.9,.6)}   /* 衝線：越開越快 */
 .track.win .flag{animation:wave .35s ease-in-out .7s 5}
@@ -757,7 +757,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:26';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:27';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1965,9 +1965,9 @@ function teach(){   // 「教我」＝教，唔係直接俾答案：逐個讀出
     const step=k=>{
       if(!alive())return;cs.forEach(x=>x.classList.remove('hint'));
       if(k>=cs.length){say(...G.rs);return;}   // 讀完全部，再問一次
-      cs[k].classList.add('hint');say(texts[k],cs[k].querySelector('.en')?'en':lang);afterSpeech(()=>step(k+1),900);
+      cs[k].classList.add('hint');say(texts[k],cs[k].querySelector('.en')?'en':lang);afterSpeech(()=>step(k+1),1300);
     };
-    step(0);
+    hush();setTimeout(()=>step(0),450);
   }else{   // 選項冇字可以讀（數量、顏色、形狀）：收走一個唔啱嘅，再問一次
     const wrong=cs.filter((b,k)=>k!==q.a);
     if(cs.length>2&&wrong.length){const w=rand(wrong);w.disabled=true;w.classList.add('dim');}
