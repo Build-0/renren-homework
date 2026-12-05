@@ -553,7 +553,7 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 #tabbar{justify-content:center}#tabbar button{max-width:170px}
 @media (min-width:700px) and (max-height:760px){.khome .hmas{width:90px;height:90px}.khome .kbtns{max-width:400px}.khome>.eggbox{margin-top:4px}#app:has(>.khome){gap:10px}}
 /* 兩個正方形掣入面嘅圖同字按掣嘅闊度縮放，矮螢幕都唔會爆出掣 */
-.khome .kbtns .bigplay,.khome .kbtns .subjlink{container-type:inline-size;gap:3cqw;overflow:hidden}
+.khome .kbtns .bigplay,.khome .kbtns .subjlink{container-type:inline-size;gap:10px;overflow:hidden}
 .khome .kbtns .bp-ico{font-size:30cqw;line-height:1.1}
 .khome .kbtns .bp-t{font-size:17cqw;line-height:1.18}
 /* 手機做題：成題（跑道、題目、三個答案、教我）要一版睇晒，唔使碌 */
@@ -582,6 +582,12 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .track.win .car{transition:left 1.5s cubic-bezier(.45,0,.9,.6)}   /* 衝線：越開越快 */
 .track.win .flag{animation:wave .35s ease-in-out .7s 5}
 @keyframes wave{50%{transform:rotate(18deg) scale(1.25)}}
+/* 首頁（Benny：恐龍氣泡同細蛋條好奇怪）：拎走恐龍氣泡；蛋進度做成同兩個掣一樣闊嘅卡，上下對齊 */
+.khome{padding-top:8px;gap:22px}
+.khome>.eggbox{width:100%;max-width:480px;margin-top:0;padding:14px 20px;gap:18px;border:3px solid #6FB6F0;border-radius:28px;box-shadow:0 4px 0 #6FB6F0}
+.khome>.eggbox .egg{width:64px;height:78px}
+.khome .et{flex:1;gap:4px}.khome .et b{font-size:19px}.khome .et small{font-size:13px}
+.estars{display:flex;gap:2px;flex-wrap:wrap}.estars i{font-style:normal;font-size:22px;line-height:1.1;color:#D5E3EF}.estars i.on{color:var(--sun)}
 </style>
 </head>
 <body>
@@ -1462,12 +1468,11 @@ function renderHome(){
     <header class="top"><div><h1 class="brand">${cells('仁仁','brand')}<span>功課</span></h1><div class="ver">版本 ${APP_VER}</div></div></header>
     ${voiceNote()}
     <section class="khome">
-      <div class="hello"><span class="hmas" aria-hidden="true">${rand(DINOS).s()}</span><span class="bubble">${rand(['今天玩什麼？','一起來玩吧！','你好呀！','準備好了嗎？','出發囉！','來孵蛋吧！'])}</span></div>
       <div class="kbtns">
         <button class="bigplay" data-act="endless"><span class="bp-ico">▶</span><span class="bp-t">開始玩</span></button>
         <button class="subjlink" data-act="subjects"><span class="bp-ico">📚</span><span class="bp-t">學習<br>選科目</span></button>
       </div>
-      <div class="eggbox">${eggSVG(e.f,e.done)}<div class="et"><b>${e.done?'貼紙集滿了！':`再 ${e.p.left} 顆星，孵出新貼紙`}</b><small>${capped?'今天的星星拿滿了，明天再來孵蛋！':`⭐ 今天 ${e.today}／${DAILY_MAX}`}</small></div></div>
+      <div class="eggbox">${eggSVG(e.f,e.done)}<div class="et"><b>${e.done?'貼紙集滿了！':`再 ${e.p.left} 顆星，孵出新貼紙`}</b>${e.done?'':`<span class="estars" aria-hidden="true">${Array.from({length:e.p.cost},(_,k)=>`<i class="${k<e.p.into?'on':''}">★</i>`).join('')}</span>`}<small>${capped?'今天的星星拿滿了，明天再來孵蛋！':`今天 ${e.today}／${DAILY_MAX} 顆星`}</small></div></div>
     </section>`;
   tabs('home');
 }
