@@ -599,11 +599,13 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .dstars{display:flex;gap:2px}.dstars i{font-style:normal;font-size:22px;line-height:1;color:#D5E3EF}.dstars i.on{color:var(--lc)}
 .drow{display:flex;align-items:center;gap:5px;font-size:13px}.drow em{font-style:normal;font-weight:700;white-space:nowrap}
 .dbar{flex:1;height:9px;border-radius:9px;background:#E3EDF6;overflow:hidden;min-width:20px}.dbar i{display:block;height:100%;background:var(--sky)}.dbar.mem i{background:var(--leaf)}
-/* 首頁：使用時間（開始／結束計時），同蛋卡一樣闊 */
-.tcardbox{width:100%;max-width:480px;display:flex;align-items:center;gap:14px;padding:12px 16px;background:var(--card);border:3px solid #6FB6F0;border-radius:24px;box-shadow:0 4px 0 #6FB6F0}
-.tcardbox .tbtn{flex:none;min-height:52px;margin:0;padding:8px 18px;font-size:18px;font-weight:700;color:#fff;background:var(--leaf);border:3px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink)}
-.tcardbox .tbtn.on{background:var(--berry)}
-.tcardbox .tinfo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;color:var(--soft)}
+/* 首頁頂部：左邊標題、右邊細細嘅計時掣，左右同下面啲卡對齊 */
+#app:has(>.khome)>.khead{width:100%;max-width:480px;margin-inline:auto;justify-content:space-between;align-items:center;text-align:left}
+#app:has(>.khome)>.khead .brand{justify-content:flex-start}
+.ktimer{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.ktimer .tbtn{margin:0;min-height:40px;padding:6px 14px;font-size:15px;font-weight:700;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.ktimer .tbtn.on{background:var(--berry);color:#fff}
+.ktimer .klog{background:none;border:0;padding:2px 4px;font-size:12px;color:var(--soft);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -711,7 +713,9 @@ function usageText(){
     ?`⏱ 計時中｜今天已使用 ${mt} 分鐘｜${hm(u.s)} 開始`
     :`⏱ 今天已使用 ${mt} 分鐘｜${hm(u.s)} 開始｜${hm(u.e)} 結束`;
 }
+const usageShort=()=>{const u=store.usage[dayKey()],m=u?Math.floor(u.t/60):0;return timerOn?`計時中・${m} 分鐘`:`今天 ${m} 分鐘`;};   // 首頁右上角嘅短版
 function renderUsage(){
+  const sh=document.getElementById('usageS');if(sh)sh.textContent=usageShort();
   const el=document.getElementById('usage');if(el)el.textContent=usageText();
   const b=document.getElementById('timerBtn');if(b){b.textContent=timerLabel();b.classList.toggle('on',timerOn);}
 }
@@ -735,7 +739,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:16';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:18';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1481,7 +1485,7 @@ function renderHome(){
   G=null;SUBJ=null;LOGVIEW=false;ROOT='home';hush();
   const e=eggState(),capped=e.today>=DAILY_MAX;
   app.innerHTML=`
-    <header class="top"><div><h1 class="brand">${cells('仁仁','brand')}<span>功課</span></h1><div class="ver">版本 ${APP_VER}</div></div></header>
+    <header class="top khead"><div><h1 class="brand">${cells('仁仁','brand')}<span>功課</span></h1><div class="ver">版本 ${APP_VER}</div></div><div class="ktimer"><button class="tbtn ${timerOn?'on':''}" id="timerBtn" data-act="timer">${timerLabel()}</button><button class="klog" data-act="usagelog"><span id="usageS">${usageShort()}</span> ›</button></div></header>
     ${voiceNote()}
     <section class="khome">
       <div class="kbtns">
@@ -1489,7 +1493,6 @@ function renderHome(){
         <button class="subjlink" data-act="subjects"><span class="bp-ico">📚</span><span class="bp-t">學習<br>選科目</span></button>
       </div>
       <div class="eggbox">${eggSVG(e.f,e.done)}<div class="et"><b>${e.done?'貼紙集滿了！':`再 ${e.p.left} 顆星，孵出新貼紙`}</b>${e.done?'':`<span class="estars" aria-hidden="true">${Array.from({length:e.p.cost},(_,k)=>`<i class="${k<e.p.into?'on':''}">★</i>`).join('')}</span>`}<small>${capped?'今天的星星拿滿了，明天再來孵蛋！':`今天 ${e.today}／${DAILY_MAX} 顆星`}</small></div></div>
-      <div class="tcardbox"><button class="tbtn ${timerOn?'on':''}" id="timerBtn" data-act="timer">${timerLabel()}</button><div class="tinfo"><span id="usage">${usageText()}</span><button class="linkbtn" data-act="usagelog">查看記錄 ›</button></div></div>
     </section>`;
   tabs('home');
 }
