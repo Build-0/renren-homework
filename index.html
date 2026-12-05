@@ -1598,7 +1598,7 @@ function renderList(){
   let body='';
   if(words||letters){
     const list=words||letters;
-    body=`<div class="shufs"><button class="shuf zbtn ${ZOOM?'on':''}" data-act="zoomtoggle" aria-pressed="${ZOOM}">🔍 放大字${ZOOM?'：開':''}</button><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
+    body=`<div class="shufs"><button class="shuf zbtn ${ZOOM?'on':''}" data-act="zoomtoggle" aria-pressed="${ZOOM}">🔍 放大字：${ZOOM?'開':'關'}</button><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
       <p class="small">按一下字會讀出來${words?'。右上角：★ 已記住（至少兩天都答對）、↻ 隔了幾天，要複習':''}。</p>`
     +(words
       ?(()=>{const pvb=w=>{const st=memState(lang,w);return `<button class="pv ${st==='got'||st==='due'?st:''}" data-act="pv" data-t="${esc(w)}" data-l="${lang}" aria-label="讀出 ${esc(w)}（${MEM_TXT[st]}）">${wv(w,'sm',lang)}</button>`;};
