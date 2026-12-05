@@ -677,7 +677,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:00';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:02';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -801,14 +801,15 @@ let curU=null,pvT=0,popT=0,seqTok=0;
 function playAll(btn){   // 全部順序播放：每一組先讀題目，再逐張讀答案；讀到邊張邊張亮起，讀完自動停
   const tok=++seqTok,steps=[];
   app.querySelectorAll('.qgrp,.wd').forEach(sec=>{if(sec.dataset.q)steps.push({t:sec.dataset.q,c:null});sec.querySelectorAll('.qab').forEach(c=>steps.push({t:c.dataset.a||c.dataset.t,c}));});
+  app.querySelectorAll('.pv,.pvs').forEach(c=>steps.push({t:c.dataset.t,l:c.dataset.l,c}));   // 字詞表／字母表／句子表：按畫面次序
   btn.classList.add('playing');btn.textContent='■ 停止';
-  const done=()=>{btn.classList.remove('playing');btn.textContent='▶ 全部順序播放';app.querySelectorAll('.qab.on').forEach(x=>x.classList.remove('on'));};
+  const done=()=>{btn.classList.remove('playing');btn.textContent='▶ 全部順序播放';app.querySelectorAll('.qab.on,.pv.on,.pvs.on').forEach(x=>x.classList.remove('on'));};
   const step=i=>{
     if(tok!==seqTok||!document.body.contains(btn))return;
-    app.querySelectorAll('.qab.on').forEach(x=>x.classList.remove('on'));
+    app.querySelectorAll('.qab.on,.pv.on,.pvs.on').forEach(x=>x.classList.remove('on'));
     if(i>=steps.length){done();return;}
     const st=steps[i];if(st.c){st.c.classList.add('on');try{st.c.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}
-    say(st.t,'yue');afterSpeech(()=>step(i+1),st.c?650:900);
+    say(st.t,st.l||'yue');afterSpeech(()=>step(i+1),st.c?650:900);
   };
   step(0);
 }
@@ -1598,7 +1599,7 @@ function renderList(){
   let body='';
   if(words||letters){
     const list=words||letters;
-    body=`<div class="shufs"><button class="shuf zbtn ${ZOOM?'on':''}" data-act="zoomtoggle" aria-pressed="${ZOOM}">🔍 放大字：${ZOOM?'開':'關'}</button><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
+    body=`<div class="shufs"><button class="seqbtn all" data-act="seqall">▶ 全部順序播放</button><button class="shuf zbtn ${ZOOM?'on':''}" data-act="zoomtoggle" aria-pressed="${ZOOM}">🔍 放大字：${ZOOM?'開':'關'}</button><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
       <p class="small">按一下字會讀出來${words?'。右上角：★ 已記住（至少兩天都答對）、↻ 隔了幾天，要複習':''}。</p>`
     +(words
       ?(()=>{const pvb=w=>{const st=memState(lang,w);return `<button class="pv ${st==='got'||st==='due'?st:''}" data-act="pv" data-t="${esc(w)}" data-l="${lang}" aria-label="讀出 ${esc(w)}（${MEM_TXT[st]}）">${wv(w,'sm',lang)}</button>`;};
@@ -1611,7 +1612,7 @@ function renderList(){
     body=`<div class="allbar"><p class="small">按一下會讀出來。</p><button class="seqbtn all" data-act="seqall">▶ 全部順序播放</button></div><div class="wdgrid">${col('💧 濕的','wet',it.contrast.wet,'係濕嘅')}${col('☀️ 乾的','dry',it.contrast.dry,'係乾嘅')}</div>`;}
   if(it.quiz){const gs=[];it.quiz.forEach(x=>{let g=gs.find(y=>y.q===x.q);if(!g){g={q:x.q,xs:[]};gs.push(g);}g.xs.push(x);});   // 同一條題目嘅答案放埋一組，唔同題目分開
     body=`<div class="allbar"><p class="small">每一題的答案都在這裡，按一下會讀出題目和答案。</p><button class="seqbtn all" data-act="seqall">▶ 全部順序播放</button></div>${gs.map(g=>`<section class="qgrp" data-q="${esc(g.xs[0].say||g.q)}"><h3><span>${esc(g.q)}</span><button class="seqbtn" data-act="seq">▶ 順序播放</button></h3><ul class="qa">${g.xs.map(x=>{const a=x.o[0];return `<li><button class="qab" data-act="pv" data-t="${esc((x.say||x.q)+'　'+(a[2]||a[1]))}" data-a="${esc(a[2]||a[1])}" data-l="yue"><span class="qa-a"><span class="qi">${a[0]}</span><b>${esc(a[1])}</b></span></button></li>`;}).join('')}</ul></section>`).join('')}`;}
-  if(it.sentences)body=`<p class="small">按一下句子會讀出來。</p><ul class="sents">${it.sentences.flatMap((x,xi)=>x.opts.map((o,oi)=>`<li class="${oi===0&&xi>0?'gs':''}"><button class="pvs" data-act="pv" data-t="${esc(x.pre+o+x.post)}" data-l="${lang}">${esc(x.pre)}<u>${esc(o)}</u>${esc(x.post)}</button></li>`)).join('')}</ul>`;   // 每個選項一句，逐句讀（唔係只讀第一個）
+  if(it.sentences)body=`<div class="allbar"><p class="small">按一下句子會讀出來。</p><button class="seqbtn all" data-act="seqall">▶ 全部順序播放</button></div><ul class="sents">${it.sentences.flatMap((x,xi)=>x.opts.map((o,oi)=>`<li class="${oi===0&&xi>0?'gs':''}"><button class="pvs" data-act="pv" data-t="${esc(x.pre+o+x.post)}" data-l="${lang}">${esc(x.pre)}<u>${esc(o)}</u>${esc(x.post)}</button></li>`)).join('')}</ul>`;   // 每個選項一句，逐句讀（唔係只讀第一個）
   if(it.songs)body=`<div class="songs">${it.songs.map(x=>{const n=songN(x),u=typeof x==='object'&&/^https?:\/\//.test(x.url||'')?x.url:'';
     return `<span class="songwrap"><button class="song" data-act="sing" data-n="${esc(n)}" aria-pressed="${!!store.sung[`${T.id}:${n}`]}"><span class="tick">✓</span>《${esc(n)}》</button>${u?`<a class="songlink" href="${esc(u)}" target="_blank" rel="noopener">▶ 聽歌</a>`:''}</span>`;}).join('')}</div><p class="small">複習完一首，按一下記起來。${it.songs.some(x=>typeof x==='object'&&x.url)?'有「▶ 聽歌」的可以按下去聽。':''}</p>`;
   app.innerHTML=`
@@ -2086,7 +2087,7 @@ document.addEventListener('click',e=>{
     case 'review':if(reviewCandidates(b.dataset.k||'wrong').length)navPush('game');startReview(b.dataset.k||'wrong');window.scrollTo(0,0);break;
     case 'subj':navToSubject();break;
     case 'term':selectTerm(+b.dataset.i);window.scrollTo(0,0);break;
-    case 'seqall':{if(b.classList.contains('playing')){seqTok++;hush();b.classList.remove('playing');b.textContent='▶ 全部順序播放';app.querySelectorAll('.qab.on').forEach(x=>x.classList.remove('on'));break;}playAll(b);break;}
+    case 'seqall':{if(b.classList.contains('playing')){seqTok++;hush();b.classList.remove('playing');b.textContent='▶ 全部順序播放';app.querySelectorAll('.qab.on,.pv.on,.pvs.on').forEach(x=>x.classList.remove('on'));break;}playAll(b);break;}
     case 'seq':{playSeq(b.closest('.qgrp,.wd'));break;}
     case 'zoomtoggle':ZOOM=!ZOOM;renderList();break;
     case 'pv':{if(ZOOM&&b.classList.contains('pv')){openZoom([...app.querySelectorAll('.pv')],b);break;}say(b.dataset.t,b.dataset.l);app.querySelectorAll('.pv.on,.pvs.on,.qab.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');clearTimeout(pvT);pvT=setTimeout(()=>b.classList.remove('on'),1400);picPop(b,b.dataset.t);break;}   // 撳咗邊個，邊個亮起（讀緊）
