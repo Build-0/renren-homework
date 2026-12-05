@@ -532,6 +532,12 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .pgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:620px;width:100%;margin-inline:auto}
 @media (min-width:640px){.pgrid2{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pcard{aspect-ratio:1;min-height:0;gap:14px}.pgrid2 .pcard .ci{font-size:52px;line-height:1.3;display:block}.pgrid2 .pcard b{font-size:20px}
+.shuf.zbtn.on{background:var(--sun);border-color:var(--ink);color:#1D2A38}
+#zoom{position:fixed;inset:0;z-index:95;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px 12px calc(20px + env(safe-area-inset-bottom,0px))}
+#zoom .zx{align-self:flex-start;font-weight:700;font-size:18px;padding:10px 18px;background:var(--card);border:3px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink)}
+#zoom .zw{flex:1;width:100%;display:flex;align-items:center;justify-content:center;background:none;border:0;font-family:var(--kai);font-weight:700;line-height:1.15;color:var(--ink);white-space:nowrap}
+#zoom .zw.en{font-family:var(--print)}
+#zoom .znav{display:flex;gap:28px;align-items:center}#zoom .znav .round{width:76px;height:76px;font-size:34px}
 </style>
 </head>
 <body>
@@ -663,7 +669,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 20:55';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 20:56';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -760,6 +766,29 @@ function say(text,lang,onend){
   // 取消上一句之後要等一陣（iPhone 太快 speak 會被吞咗），由 80ms 改為 250ms
   if(ss.speaking||ss.pending){if(curU)curU.done=true;ss.cancel();setTimeout(()=>go(false),250);}else go(false);
 }
+let ZOOM=false;
+function closeZoom(){document.getElementById('zoom')?.remove();}
+function openZoom(list,btn){   // 放大字：成個畫面淨係顯示撳嗰個字，‹ › 轉上一個／下一個
+  closeZoom();let k=Math.max(0,list.indexOf(btn));
+  const d=document.createElement('div');d.id='zoom';d.setAttribute('role','dialog');d.setAttribute('aria-label','放大字');
+  d.innerHTML='<button class="zx" data-z="x">✕ 關閉</button><button class="zw" data-z="say"></button><div class="znav"><button class="round" data-z="prev" aria-label="上一個">‹</button><button class="round" data-z="say" aria-label="再讀一次">🔊</button><button class="round" data-z="next" aria-label="下一個">›</button></div>';
+  const show=()=>{
+    const b=list[k],t=b.dataset.t,en=b.dataset.l==='en',w=d.querySelector('.zw');
+    w.textContent=en&&t.length===1?t+t.toLowerCase():t;w.className='zw'+(en?' en':'');
+    const n=Math.max(1,[...w.textContent].length);
+    w.style.fontSize=`min(${Math.floor((en?150:82)/(en?Math.max(2,n):n))}vw, 52vh)`;
+    say(t,b.dataset.l);
+  };
+  d.addEventListener('click',e=>{
+    e.stopPropagation();const z=e.target.closest('[data-z]')?.dataset.z;
+    if(z==='x'){closeZoom();hush();}
+    else if(z==='prev'){k=(k-1+list.length)%list.length;show();}
+    else if(z==='next'){k=(k+1)%list.length;show();}
+    else if(z==='say')say(list[k].dataset.t,list[k].dataset.l);
+  });
+  document.body.appendChild(d);show();
+}
+addEventListener('popstate',closeZoom);
 let curU=null,pvT=0,popT=0,seqTok=0;
 function playAll(btn){   // 全部順序播放：每一組先讀題目，再逐張讀答案；讀到邊張邊張亮起，讀完自動停
   const tok=++seqTok,steps=[];
@@ -1552,7 +1581,7 @@ function renderList(){
   let body='';
   if(words||letters){
     const list=words||letters;
-    body=`<div class="shufs"><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
+    body=`<div class="shufs"><button class="shuf zbtn ${ZOOM?'on':''}" data-act="zoomtoggle" aria-pressed="${ZOOM}">🔍 放大字${ZOOM?'：開':''}</button><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
       <p class="small">按一下字會讀出來${words?'。右上角：★ 已記住（至少兩天都答對）、↻ 隔了幾天，要複習':''}。</p>`
     +(words
       ?(()=>{const pvb=w=>{const st=memState(lang,w);return `<button class="pv ${st==='got'||st==='due'?st:''}" data-act="pv" data-t="${esc(w)}" data-l="${lang}" aria-label="讀出 ${esc(w)}（${MEM_TXT[st]}）">${wv(w,'sm',lang)}</button>`;};
@@ -2031,7 +2060,8 @@ document.addEventListener('click',e=>{
     case 'term':selectTerm(+b.dataset.i);window.scrollTo(0,0);break;
     case 'seqall':{if(b.classList.contains('playing')){seqTok++;hush();b.classList.remove('playing');b.textContent='▶ 全部順序播放';app.querySelectorAll('.qab.on').forEach(x=>x.classList.remove('on'));break;}playAll(b);break;}
     case 'seq':{playSeq(b.closest('.qgrp,.wd'));break;}
-    case 'pv':{say(b.dataset.t,b.dataset.l);app.querySelectorAll('.pv.on,.pvs.on,.qab.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');clearTimeout(pvT);pvT=setTimeout(()=>b.classList.remove('on'),1400);picPop(b,b.dataset.t);break;}   // 撳咗邊個，邊個亮起（讀緊）
+    case 'zoomtoggle':ZOOM=!ZOOM;renderList();break;
+    case 'pv':{if(ZOOM&&b.classList.contains('pv')){openZoom([...app.querySelectorAll('.pv')],b);break;}say(b.dataset.t,b.dataset.l);app.querySelectorAll('.pv.on,.pvs.on,.qab.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');clearTimeout(pvT);pvT=setTimeout(()=>b.classList.remove('on'),1400);picPop(b,b.dataset.t);break;}   // 撳咗邊個，邊個亮起（讀緊）
 
     case 'shuf':{const i=+b.dataset.i,it=SUBJ.items[i],src=it.words||it.letters;let s;do{s=shuffle(src);}while(src.length>2&&s.join()===(SHUF[skey(i)]||src).join());SHUF[skey(i)]=s;renderList();chime(true);break;}
     case 'unshuf':delete SHUF[skey(+b.dataset.i)];renderList();break;
