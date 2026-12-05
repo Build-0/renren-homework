@@ -615,6 +615,15 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
  #tabbar{left:0;right:0;bottom:10px;margin-inline:auto;width:min(720px,92%);border:3px solid #6FB6F0;border-radius:26px;padding-bottom:6px}
  #tabbar button{max-width:none}
 }
+#leave,#leave *{box-sizing:border-box}
+#leave{position:fixed;inset:0;z-index:98;background:rgba(20,40,70,.6);display:grid;place-items:center;padding:20px}
+#leave .lbox{width:100%;max-width:380px;background:var(--card);border:4px solid var(--ink);border-radius:30px;box-shadow:0 8px 0 var(--ink);padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:22px}
+#leave h2{margin:0;font-family:var(--kai);font-size:30px}
+#leave .lstay{width:100%;min-height:110px;font-family:var(--kai);font-weight:700;font-size:38px;color:#fff;background:var(--leaf);border:4px solid var(--ink);border-radius:28px;box-shadow:0 6px 0 var(--ink)}
+#leave .lgo{position:relative;overflow:hidden;min-height:44px;padding:8px 22px;font-size:15px;color:var(--soft);background:var(--card);border:2px solid var(--rule);border-radius:999px;touch-action:none;-webkit-touch-callout:none;user-select:none}
+#leave .lgo i{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--berry) 35%,transparent)}
+#leave .lgo.holding i{width:100%;transition:width 1.5s linear}
+#leave .lgo span{position:relative}
 </style>
 </head>
 <body>
@@ -748,7 +757,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:24';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:26';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -868,6 +877,22 @@ function openZoom(list,btn){   // 放大字：成個畫面淨係顯示撳嗰個�
   document.body.appendChild(d);show();
 }
 addEventListener('popstate',closeZoom);
+function closeLeave(){document.getElementById('leave')?.remove();}
+addEventListener('popstate',closeLeave);
+function askLeave(go){   // 「要離開嗎？」：大掣係繼續玩；離開要按住 1.5 秒先得
+  closeLeave();
+  const d=document.createElement('div');d.id='leave';d.setAttribute('role','dialog');d.setAttribute('aria-label','要離開嗎');
+  d.innerHTML='<div class="lbox"><h2>要離開嗎？</h2><button class="lstay">▶ 繼續玩</button><button class="lgo"><i></i><span>按住這裡離開</span></button></div>';
+  let t=0;const go_=d.querySelector('.lgo');
+  const stop=()=>{clearTimeout(t);t=0;go_.classList.remove('holding');};
+  const start=e=>{e.preventDefault();if(t)return;go_.classList.add('holding');t=setTimeout(()=>{t=0;closeLeave();go();},1500);};
+  go_.addEventListener('pointerdown',start);
+  ['pointerup','pointerleave','pointercancel'].forEach(n=>go_.addEventListener(n,stop));
+  go_.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat)start(e);});go_.addEventListener('keyup',stop);
+  go_.addEventListener('contextmenu',e=>e.preventDefault());
+  d.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('.lstay'))closeLeave();});
+  document.body.appendChild(d);d.querySelector('.lstay').focus();say('仲要唔要玩呀？','yue');
+}
 let curU=null,pvT=0,popT=0,seqTok=0;
 function playAll(btn){   // 全部順序播放：每一組先讀題目，再逐張讀答案；讀到邊張邊張亮起，讀完自動停
   const tok=++seqTok,steps=[];
@@ -2150,6 +2175,8 @@ const gd=fn=>{const g0=G;return()=>{if(G===g0)fn();};};   // 離開咗遊戲就�
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act;
+  // 遊戲入面撳返回／回家：先問清楚，唔好俾小朋友一撳就走
+  if((a==='home'||a==='subj')&&b.classList.contains('back')&&G&&app.querySelector('.gbody')&&!app.querySelector('.cele')){askLeave(a==='home'?navHome:navToSubject);return;}
   switch(a){
     case 'open':SUBJ=T.subjects.find(s=>s.id===b.dataset.id);navPush('subj',{id:SUBJ.id});renderSubject();window.scrollTo(0,0);break;
     case 'home':navHome();break;
