@@ -1523,8 +1523,8 @@ function renderHome(){
     ${voiceNote()}
     <section class="khome">
       <div class="kbtns">
-        <button class="bigplay" data-act="endless"><span class="bp-ico">▶</span><span class="bp-t">開始玩</span></button>
         <button class="subjlink" data-act="subjects"><span class="bp-ico">📚</span><span class="bp-t">學習<br>選科目</span></button>
+        <button class="bigplay" data-act="endless"><span class="bp-ico">▶</span><span class="bp-t">開始玩</span></button>
       </div>
       <div class="eggbox">${eggSVG(e.f,e.done)}<div class="et"><b>${e.done?'貼紙集滿了！':`再 ${e.p.left} 顆星，孵出新貼紙`}</b>${e.done?'':`<span class="estars" aria-hidden="true">${Array.from({length:e.p.cost},(_,k)=>`<i class="${k<e.p.into?'on':''}">★</i>`).join('')}</span>`}<small>${capped?'今天的星星拿滿了，明天再來孵蛋！':`今天 ${e.today}／${DAILY_MAX} 顆星`}</small></div></div>
     </section>`;
