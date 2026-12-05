@@ -529,8 +529,10 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .helpbtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .choices>.choice.teach,.pgrid .choice.teach{opacity:1;background:#CFF3DC!important;border:5px solid var(--leaf)!important;animation:teachglow .9s ease-in-out infinite}
 @keyframes teachglow{50%{transform:scale(1.05);box-shadow:0 0 0 8px color-mix(in srgb,var(--leaf) 35%,transparent)}}
-.pgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:620px;width:100%;margin-inline:auto}
-@media (min-width:640px){.pgrid2{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%}
+@media (min-width:700px){.pgrid2{grid-template-columns:repeat(5,minmax(0,1fr))}}   /* 闊螢幕：五張一行，同標題、頁尾左右對齊 */
+@media (max-width:699px){.pgrid2 .pcard:last-child:nth-child(odd){grid-column:1/-1;aspect-ratio:auto;min-height:96px;flex-direction:row;gap:14px}}   /* 手機：單出嗰張拉滿一行，唔好留窿 */
+.pgrid2+.foot{text-align:center;border-top:2px solid var(--rule);padding-top:14px}
 .pcard{aspect-ratio:1;min-height:0;gap:14px}.pgrid2 .pcard .ci{font-size:52px;line-height:1.3;display:block}.pgrid2 .pcard b{font-size:20px}
 .shuf.zbtn.on{background:var(--sun);border-color:var(--ink);color:#1D2A38}
 #zoom{position:fixed;inset:0;z-index:95;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px 12px calc(20px + env(safe-area-inset-bottom,0px))}
@@ -538,6 +540,7 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 #zoom .zw{flex:1;width:100%;display:flex;align-items:center;justify-content:center;background:none;border:0;font-family:var(--kai);font-weight:700;line-height:1.15;color:var(--ink);white-space:nowrap}
 #zoom .zw.en{font-family:var(--print)}
 #zoom .znav{display:flex;gap:28px;align-items:center}#zoom .znav .round{width:76px;height:76px;font-size:34px}
+.choices>.choice.hint{outline:5px solid var(--sky);outline-offset:2px;transform:scale(1.05)}
 </style>
 </head>
 <body>
@@ -669,7 +672,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 20:56';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 20:57';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1831,17 +1834,28 @@ function saveResume(k){
   r.d=dayKey();try{localStorage.setItem(RKEY(),JSON.stringify(r));}catch(e){}
 }
 const helpBtn=()=>'<button class="helpbtn" data-act="teach">🙋 教我</button>';
-function teach(){   // 唔識就撳「教我」：亮出正確答案＋讀出嚟，再撳一下就過關（冇紅叉、冇答錯聲；記成「未識」，之後喺複習再出）
+function teach(){   // 「教我」＝教，唔係直接俾答案：逐個讀出選項（讀緊嗰個亮起），再讀多次題目，由佢自己揀
   if(!G||G.lock||G.taught)return;
-  if(G.g==='order'){const b=app.querySelector(`.choice[data-n="${G.seq[G.si]}"]`);if(b){G.miss++;b.classList.add('teach');say(CN[G.seq[G.si]],'yue');}return;}
-  if(G.g==='pickall'){G.miss++;app.querySelectorAll('.pgrid .choice').forEach((b,i)=>{if(G.cells[i].b&&!b.disabled)b.classList.add('teach');});say('呢啲係'+G.nm,'yue');return;}
+  const btnGone=()=>app.querySelector('.helpbtn')?.remove();
+  if(G.g==='order'){G.miss++;btnGone();say(G.seq.map(n=>CN[n]).join('、'),'yue');return;}   // 由頭數一次畀佢聽
+  if(G.g==='pickall'){G.miss++;btnGone();const bad=[...app.querySelectorAll('.pgrid .choice')].filter((b,i)=>!G.cells[i].b&&!b.disabled);if(bad[0]){bad[0].disabled=true;bad[0].classList.add('dim');}say(...G.rs);return;}   // 收走一個唔啱嘅
   const q=G.qs&&G.qs[G.r];if(!q)return;
-  G.taught=true;G.streak=0;G.miss++;penalize(q.kw,q.lang||G.lang);
-  const cs=app.querySelectorAll('.choice'),rb=cs[q.a];
-  cs.forEach(x=>{if(x!==rb){x.disabled=true;x.classList.add('dim');}});
-  if(rb){rb.classList.add('teach');try{rb.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}
-  app.querySelector('.helpbtn')?.remove();
-  if(q.ok)q.ok();else if(q.kw)say(q.kw,q.lang==='q'?'yue':(q.lang||G.lang));else if(q.sayLang)say(q.say,q.sayLang);else{const a=((rb&&rb.textContent)||'').replace(/[^\p{L}\p{N}]/gu,'');if(a)say(a,'yue');}
+  G.taught=true;G.streak=0;G.miss++;penalize(q.kw,q.lang||G.lang);btnGone();
+  const cs=[...app.querySelectorAll('.choice')],lang=q.lang==='q'?'yue':(q.lang||G.lang);
+  const texts=cs.map(b=>{const t=b.querySelector('.pcap')||b.querySelector('.word')||b.querySelector('.en');return t?t.textContent.trim():'';});
+  const g0=G,r0=G.r,alive=()=>G===g0&&G.r===r0&&!G.lock;
+  if(texts.every(t=>t)){
+    const step=k=>{
+      if(!alive())return;cs.forEach(x=>x.classList.remove('hint'));
+      if(k>=cs.length){say(...G.rs);return;}   // 讀完全部，再問一次
+      cs[k].classList.add('hint');say(texts[k],cs[k].querySelector('.en')?'en':lang);afterSpeech(()=>step(k+1),900);
+    };
+    step(0);
+  }else{   // 選項冇字可以讀（數量、顏色、形狀）：收走一個唔啱嘅，再問一次
+    const wrong=cs.filter((b,k)=>k!==q.a);
+    if(cs.length>2&&wrong.length){const w=rand(wrong);w.disabled=true;w.classList.add('dim');}
+    say(...G.rs);
+  }
 }
 function quizRound(){
   const q=G.qs[G.r];G.lock=false;G.taught=false;G.miss=0;G.rs=[q.say,q.sayLang||G.lang];saveResume(q.kw||q.qid||'');
@@ -1854,9 +1868,8 @@ function quizRound(){
 function pick(b){
   if(G.lock)return;
   const i=+b.dataset.i,q=G.qs[G.r];
-  if(G.taught){   // 「教我」之後撳返亮住嗰張：過關，唔加星星
-    if(i!==q.a)return;
-    G.lock=true;G.taught=false;clearResume();b.classList.remove('teach');b.classList.add('right');burst(b);chime(true);toast('學會了！👍',1400);
+  if(G.taught&&i===q.a){   // 「教我」之後自己揀啱：過關，唔加星星
+    G.lock=true;G.taught=false;clearResume();app.querySelectorAll('.choice.hint').forEach(x=>x.classList.remove('hint'));b.classList.add('right');burst(b);chime(true);toast('學會了！👍',1400);
     setTimeout(gd(()=>{say('學識喇！','yue');afterSpeech(gd(()=>{G.r++;G.r>=G.total?finish():quizRound();}),900);}),500);return;
   }
   clearResume();app.querySelector('.helpbtn')?.remove();
@@ -1871,7 +1884,8 @@ function pick(b){
   }else{
     // 答錯一次就跳題：唔俾再撳（否則會一直撳到啱為止）。標出正確答案、讀出嚟，無星星，然後去下一題
     G.lock=true;G.streak=0;
-    penalize(q.kw,q.lang||G.lang);
+    if(!G.taught)penalize(q.kw,q.lang||G.lang);
+    app.querySelectorAll('.choice.hint').forEach(x=>x.classList.remove('hint'));
     G.miss++;b.classList.add('wrong');chime(false);
     app.querySelectorAll('.choice').forEach(x=>{x.disabled=true;if(x!==b)x.classList.add('dim');});
     const rb=app.querySelectorAll('.choice')[q.a],g0=G;if(rb){rb.classList.remove('dim');rb.classList.add('reveal');try{rb.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}
