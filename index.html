@@ -719,7 +719,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:12';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:13';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -820,7 +820,7 @@ let ZOOM=false;
 function closeZoom(){document.getElementById('zoom')?.remove();}
 function openZoom(list,btn){   // 放大字：成個畫面淨係顯示撳嗰個字，‹ › 轉上一個／下一個
   closeZoom();let k=Math.max(0,list.indexOf(btn));
-  const d=document.createElement('div');d.id='zoom';d.setAttribute('role','dialog');d.setAttribute('aria-label','放大字');
+  const d=document.createElement('div');d.id='zoom';d.setAttribute('role','dialog');d.setAttribute('aria-label','全屏顯示');
   d.innerHTML='<button class="zx" data-z="x">✕ 關閉</button><button class="zw" data-z="say"></button><div class="znav"><button class="round" data-z="prev" aria-label="上一個">‹</button><button class="round" data-z="say" aria-label="再讀一次">🔊</button><button class="round" data-z="next" aria-label="下一個">›</button></div>';
   const show=()=>{
     const b=list[k],t=b.dataset.t,en=b.dataset.l==='en',w=d.querySelector('.zw');
@@ -1640,7 +1640,7 @@ function renderList(){
   let body='';
   if(words||letters){
     const list=words||letters;
-    body=`<div class="shufs"><button class="seqbtn all" data-act="seqall">▶ 全部順序播放</button><button class="shuf zbtn ${ZOOM?'on':''}" data-act="zoomtoggle" aria-pressed="${ZOOM}">🔍 放大字：${ZOOM?'開':'關'}</button><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
+    body=`<div class="shufs"><button class="seqbtn all" data-act="seqall">▶ 全部順序播放</button><button class="shuf zbtn ${ZOOM?'on':''}" data-act="zoomtoggle" aria-pressed="${ZOOM}">🔍 全屏顯示：${ZOOM?'開':'關'}</button><button class="shuf ${mixed?'on':''}" data-act="shuf" data-i="${i}">🔀 ${mixed?'再打亂':'隨機排序'}</button>${mixed?`<button class="shuf" data-act="unshuf" data-i="${i}">↺ 原本次序</button>`:''}</div>
       <p class="small">按一下字會讀出來${words?'。右上角：★ 已記住（至少兩天都答對）、↻ 隔了幾天，要複習':''}。</p>`
     +(words
       ?(()=>{const pvb=w=>{const st=memState(lang,w);return `<button class="pv ${st==='got'||st==='due'?st:''}" data-act="pv" data-t="${esc(w)}" data-l="${lang}" aria-label="讀出 ${esc(w)}（${MEM_TXT[st]}）">${wv(w,'sm',lang)}</button>`;};
