@@ -588,6 +588,17 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .khome>.eggbox .egg{width:64px;height:78px}
 .khome .et{flex:1;gap:4px}.khome .et b{font-size:19px}.khome .et small{font-size:13px}
 .estars{display:flex;gap:2px;flex-wrap:wrap}.estars i{font-style:normal;font-size:22px;line-height:1.1;color:#D5E3EF}.estars i.on{color:var(--sun)}
+/* 難度與時間：一版睇晒嘅卡片 */
+.dsum{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;font-size:16px}.dsum b{font-size:22px}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:700px){.dgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.dcard{--lc:var(--leaf);background:var(--card);border:2px solid var(--lc);border-top-width:8px;border-radius:18px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.lv2{--lc:#EE8A1C}.lv3{--lc:#D93A4A}.lv1{--lc:var(--leaf)}
+.dhead{display:flex;align-items:center;gap:6px}.dhead b{font-size:17px;white-space:nowrap}.dic{font-family:var(--kai);font-weight:700;font-size:24px;line-height:1}
+.dtag{background:var(--lc);color:#fff;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:700;white-space:nowrap}.dhead .dtag{margin-left:auto}
+.dstars{display:flex;gap:2px}.dstars i{font-style:normal;font-size:22px;line-height:1;color:#D5E3EF}.dstars i.on{color:var(--lc)}
+.drow{display:flex;align-items:center;gap:5px;font-size:13px}.drow em{font-style:normal;font-weight:700;white-space:nowrap}
+.dbar{flex:1;height:9px;border-radius:9px;background:#E3EDF6;overflow:hidden;min-width:20px}.dbar i{display:block;height:100%;background:var(--sky)}.dbar.mem i{background:var(--leaf)}
 </style>
 </head>
 <body>
@@ -719,7 +730,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:13';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:15';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1541,10 +1552,18 @@ function renderParent(){
 function renderParentSec(){
   G=null;SUBJ=null;LOGVIEW=false;ROOT='parent';hush();
   const byDate=(a,b)=>nextDate(a).localeCompare(nextDate(b));
-  const rows=[...T.subjects].sort(byDate).map(s=>{
-    const lv=LEVELS[s.level],ms=memStats(s);
-    return `<div class="prow"><b>${esc(s.name)}</b><span>${lv?`${lv[0]} ${lv[1]}`:''}</span><span>${s.minutes?`約 ${s.minutes} 分鐘`:''}・${subjCount(s)} 項</span><span class="pm">${ms.tot?`已記住 ${ms.got}／${ms.tot} 字${ms.due?`・${ms.due} 個要複習`:''}`:''}</span></div>`;
+  const list=[...T.subjects].sort(byDate),graded=list.filter(x=>LEVELS[x.level]).sort((x,y)=>(y.level-x.level)||((y.minutes||0)-(x.minutes||0)));   // 最難、最花時間排前面
+  const maxMin=Math.max(1,...graded.map(x=>x.minutes||0)),totMin=graded.reduce((n,x)=>n+(x.minutes||0),0);
+  const tiles=graded.map(x=>{
+    const lv=LEVELS[x.level],ms=memStats(x),m=SUBMETA[x.id]||['學',x.name,'var(--sky)'];
+    return `<div class="dcard lv${x.level}">
+      <div class="dhead"><span class="dic" style="color:${m[2]}">${m[0]}</span><b>${esc(x.name)}</b><span class="dtag">${lv[1]}</span></div>
+      <div class="dstars" aria-label="難度 ${lv[1]}">${[1,2,3].map(k=>`<i class="${k<=x.level?'on':''}">★</i>`).join('')}</div>
+      <div class="drow"><span>⏱️</span><span class="dbar"><i style="width:${Math.round((x.minutes||0)/maxMin*100)}%"></i></span><em>${x.minutes||0} 分</em></div>
+      ${ms.tot?`<div class="drow"><span>🧠</span><span class="dbar mem"><i style="width:${Math.round(ms.got/ms.tot*100)}%"></i></span><em>${ms.got}／${ms.tot}</em></div>`:''}
+    </div>`;
   }).join('');
+  const others=list.filter(x=>!LEVELS[x.level]).map(x=>x.name).join('、');
   const part={
     usage:()=>`<section class="panel">
       <h2 class="sec">使用時間</h2>
@@ -1552,11 +1571,9 @@ function renderParentSec(){
       <p class="small">要按「開始計時」才會統計，閒置 5 分鐘自動結束。</p>
     </section>`,
     songs:()=>songsPanel(),
-    levels:()=>`<section class="panel">
-      <h2 class="sec">各科難度與複習時間</h2>
-      <div class="ptab">${rows}</div>
-      <p class="small">難度是這一次功課內各科互相比較；時間是預計複習總分鐘。</p>
-    </section>`,
+    levels:()=>`<div class="dsum"><span><b>${graded.length}</b> 科要複習</span><span>全部約 <b>${totMin}</b> 分鐘</span>${['難','中','易'].map((n,k)=>{const c=graded.filter(x=>x.level===3-k).length;return c?`<span class="dtag lv${3-k}">${n} ${c} 科</span>`:'';}).join('')}</div>
+      <div class="dgrid">${tiles}</div>
+      <p class="small">★ 越多越難（這一次功課內各科互相比較）。⏱️ 預計複習時間。🧠 已記住的字。${others?`<br>活動科目（不用複習）：${esc(others)}`:''}</p>`,
     sched:()=>`<section class="panel">
       <h2 class="sec">評估日程</h2>
       <ul class="sched">${T.schedule.map(r=>`
