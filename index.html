@@ -624,6 +624,10 @@ html,body{overflow-x:clip}   /* 車衝線開出畫面唔出橫向捲軸；唔好
 #leave .lgo i{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--berry) 35%,transparent)}
 #leave .lgo.holding i{width:100%;transition:width 1.5s linear}
 #leave .lgo span{position:relative}
+.pvbadge.test{pointer-events:auto;opacity:1;background:var(--berry);color:#fff;font-size:13px;font-weight:700;padding:6px 14px;border:2px solid #fff;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
+body:has(.pvbadge.test) #app{margin-top:34px}   /* 紅色條唔好遮住標題 */
+.pgrid2 .pcard.tmode.on{background:#FFE27A;border-color:var(--ink)}
+@media (max-width:699px){.pgrid2 .pcard:last-child:nth-child(odd){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -655,7 +659,11 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ============ 儲存（只喺呢部機） ============ */
 /* 預覽模式（網址加 ?preview=1）：只讀取真實進度嚟顯示，玩嘅嘢只存喺預覽自己嗰份，唔會寫返資料庫，測試／試玩唔會污染真實進度 */
-const PREVIEW=/[?&]preview=1/.test(location.search);
+/* 測試模式（家長分頁開）：同預覽模式一樣，唔記進度、唔記星星貼紙、唔寫資料庫；只限當日、只限呢部機 */
+const TESTKEY='renren-zi-test';
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+const TESTMODE=(()=>{try{return localStorage.getItem(TESTKEY)===todayStr();}catch(e){return false;}})();
+const PREVIEW=TESTMODE||/[?&]preview=1/.test(location.search);
 const KEY=PREVIEW?'renren-zi-preview':'renren-zi-v1';
 const store={stars:0,known:{},done:{},sung:{}};
 try{Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
@@ -757,7 +765,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:27';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:29';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1583,12 +1591,19 @@ function songsPanel(){   // 全部歌曲／兒歌（冇遊戲）一個清單：�
 /* ============ 家長分頁：正方形卡片，撳入去先睇內容（唔使一路碌落去） ============ */
 const PSECS={levels:['📊','各科難度'],sched:['📅','評估日程'],songs:['🎵','歌曲與兒歌'],notes:['📌','學校備註']};
 let PSEC='levels';
+function setTestMode(on){
+  try{
+    if(on){localStorage.setItem('renren-zi-preview',localStorage.getItem('renren-zi-v1')||'{}');localStorage.setItem(TESTKEY,todayStr());}   // 由真實進度抄一份嚟試
+    else{localStorage.removeItem(TESTKEY);localStorage.removeItem('renren-zi-preview');localStorage.removeItem('renren-zi-resume-preview');}
+  }catch(e){toast('這個瀏覽器開不了測試模式',2000);return;}
+  location.href=location.pathname+'?v='+Date.now();
+}
 function renderParent(){
   G=null;SUBJ=null;LOGVIEW=false;ROOT='parent';hush();
   const cards=Object.entries(PSECS).filter(([k])=>k!=='songs'||songsPanel()).map(([k,[ic,name]])=>`<button class="scard pcard" data-act="psec" data-k="${k}"><span class="ci" aria-hidden="true">${ic}</span><b>${name}</b></button>`).join('');
   app.innerHTML=`
     <header class="top"><h1 class="pgtitle">👪 家長</h1></header>
-    <div class="pgrid2">${cards}</div>
+    <div class="pgrid2">${cards}<button class="scard pcard tmode ${TESTMODE?'on':''}" data-act="testmode" aria-pressed="${TESTMODE}"><span class="ci" aria-hidden="true">🧪</span><b>測試模式：${TESTMODE?'開':'關'}</b></button></div>
     <footer class="foot">內容跟足學校《${esc(T.year)} 年度${esc(T.name)}複習大綱》。星星同進度會同步到所有裝置。<br>貼紙圖示：Microsoft Fluent Emoji 3D（MIT 授權）<br>版本 ${APP_VER}</footer>`;
   tabs('parent');
 }
@@ -2186,6 +2201,7 @@ document.addEventListener('click',e=>{
     case 'back':navBack();break;
     case 'list':LISTI=+b.dataset.i;navPush('list',{id:SUBJ.id,i:LISTI});renderList();window.scrollTo(0,0);break;
     case 'tab':goTab(b.dataset.t);break;
+    case 'testmode':setTestMode(!TESTMODE);break;
     case 'psec':PSEC=b.dataset.k;navPush('psec',{id:PSEC});renderParentSec();window.scrollTo(0,0);break;
     case 'usagelog':navPush('log');renderUsageLog();window.scrollTo(0,0);break;
     case 'review':if(reviewCandidates(b.dataset.k||'wrong').length)navPush('game');startReview(b.dataset.k||'wrong');window.scrollTo(0,0);break;
@@ -2232,7 +2248,7 @@ async function boot(){
      T=TERMS.find(t=>t.id===sid)||TERMS.find(t=>t.subjects.some(x=>!finished(x)))||TERMS[TERMS.length-1];}
     renderHome();
     try{history.replaceState({v:'home',d:0},'');}catch(e){}
-    if(PREVIEW){const b=document.createElement('div');b.className='pvbadge';b.textContent='預覽模式・不會改動真實進度';document.body.appendChild(b);}
+    if(PREVIEW){const b=document.createElement(TESTMODE?'button':'div');b.className='pvbadge'+(TESTMODE?' test':'');b.textContent=TESTMODE?'🧪 測試模式・不記錄進度和貼紙（按這裡結束）':'預覽模式・不會改動真實進度';if(TESTMODE)b.onclick=()=>setTestMode(false);document.body.appendChild(b);}
     syncNow();
     checkUpdate();
   }catch(e){
