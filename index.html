@@ -524,6 +524,10 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .kbtns .bigplay,.kbtns .subjlink{aspect-ratio:1;width:100%;min-height:0;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;border-radius:32px}
 .kbtns .bp-ico{font-size:clamp(46px,13vw,72px);line-height:1}
 .kbtns .bp-t{font-size:clamp(28px,8vw,42px);font-weight:700;line-height:1.2;letter-spacing:.04em;text-align:center}
+.helpbtn{align-self:center;display:block;margin:6px auto 0;min-width:200px;min-height:64px;padding:10px 28px;font-family:var(--kai);font-size:26px;font-weight:700;color:var(--ink);background:#FFE27A;border:3px solid var(--ink);border-radius:999px;box-shadow:0 5px 0 var(--ink)}
+.helpbtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.choices>.choice.teach,.pgrid .choice.teach{opacity:1;background:#CFF3DC!important;border:5px solid var(--leaf)!important;animation:teachglow .9s ease-in-out infinite}
+@keyframes teachglow{50%{transform:scale(1.05);box-shadow:0 0 0 8px color-mix(in srgb,var(--leaf) 35%,transparent)}}
 </style>
 </head>
 <body>
@@ -655,7 +659,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 20:52';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 20:53';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1358,8 +1362,10 @@ function pickSeg(last){   // 玩得少嘅優先、同次數隨機、盡量唔連
   return pool.map(x=>({x,c:(store.done[segKey(x)]||0)+Math.random()*2})).sort((p,q)=>p.c-q.c)[0].x;
 }
 function startEndless(){
-  const sg=pickSeg(null);if(!sg){toast('這一段暫時沒有遊戲，去「選科目」看看',2200);return;}
-  SUBJ=sg.s;G={g:sg.g,lang:sg.s.lang,earned:0,r:0,key:'',mix:{endless:true,idx:0,segs:[sg]}};
+  const r=loadResume();let sg=null,key=null;
+  if(r&&r.m==='endless'&&r.t===T.id){sg=endlessPool().find(x=>x.s.id===r.s&&x.i===r.i&&x.g===r.g)||null;if(sg)key=r.k;}
+  if(!sg)sg=pickSeg(null);if(!sg){toast('這一段暫時沒有遊戲，去「選科目」看看',2200);return;}
+  SUBJ=sg.s;G={g:sg.g,lang:sg.s.lang,earned:0,r:0,key:'',mix:{endless:true,idx:0,segs:[sg]},resumeKey:key};
   navPush('game');runSeg();window.scrollTo(0,0);
 }
 function renderHome(){
@@ -1606,7 +1612,9 @@ function reviewCandidates(kind){   // kind 'wrong'＝複習（答錯過／學緊
   return out.sort((a,b)=>a.rank-b.rank);
 }
 function startReview(kind){
-  const c=reviewCandidates(kind).slice(0,10);
+  let c=reviewCandidates(kind);
+  const rs=loadResume();if(rs&&rs.m===(kind||'wrong')){const at=c.findIndex(x=>x.w===rs.k);if(at>0)c.unshift(c.splice(at,1)[0]);}   // 上次未答嗰個字排第一
+  c=c.slice(0,10);
   if(!c.length){toast(kind==='old'?'沒有要溫故的字':'今天沒有要複習的字，好棒！',2000);return;}
   SUBJ=null;LOGVIEW=false;
   G={g:'review',review:true,kind,lang:'yue',earned:0,r:0,key:'review'};
@@ -1637,12 +1645,15 @@ function runSeg(){
   const sg=G.mix.segs[G.mix.idx];if(sg.s){SUBJ=sg.s;G.lang=sg.s.lang;}
   const it=SUBJ.items[sg.i];
   Object.assign(G,{g:sg.g,it,i:sg.i,key:dkey(sg.i,sg.g),r:0,lock:false,miss:0,streak:0,qs:null});
-  if(GEN[sg.g]){G.qs=GEN[sg.g](it).slice(0,SEG_Q);G.total=G.qs.length;quizRound();return;}
+  if(GEN[sg.g]){
+    let qs=GEN[sg.g](it);const k=G.resumeKey;G.resumeKey=null;
+    if(k){for(let n=0;n<40;n++){const at=qs.findIndex(q=>(q.kw||q.qid)===k);if(at>=0){qs.unshift(qs.splice(at,1)[0]);break;}qs=GEN[sg.g](it);}}   // 上次未答嗰題排第一
+    G.qs=qs.slice(0,SEG_Q);G.total=G.qs.length;quizRound();return;}
   ({match:matchInit,lmatch:matchInit,order:orderInit,pickall:pickInit})[sg.g]();
 }
 function finish(){
   if(G.stickerNow){announceThen(finish);return;}   // 最後一題先拎到貼紙：先報完，先出完成畫面
-  store.done[G.key]=(store.done[G.key]||0)+1;save();
+  store.done[G.key]=(store.done[G.key]||0)+1;save();clearResume();
   if(G.mix&&G.mix.endless){   // 一直玩：唔出完成畫面，自動接下一關
     const g0=G;chime(true);G.mix.n=(G.mix.n||0)+1;
     const nx=pickSeg(G.mix.segs[0]);if(!nx){goTab('home');return;}
@@ -1765,10 +1776,32 @@ const GEN={
   }
 };
 
+/* 按「回家」都逃唔甩：記住停喺邊一題（只存本機），下次「開始玩」／「複習」先出返同一題 */
+const RKEY=()=>PREVIEW?'renren-zi-resume-preview':'renren-zi-resume';
+function loadResume(){try{const r=JSON.parse(localStorage.getItem(RKEY())||'null');return r&&r.d===dayKey()?r:null;}catch(e){return null;}}
+function clearResume(){try{localStorage.removeItem(RKEY());}catch(e){}}
+function saveResume(k){
+  if(!G)return;const endless=G.mix&&G.mix.endless;if(!endless&&!G.review)return;
+  const r=endless?{m:'endless',t:T.id,s:SUBJ.id,i:G.i,g:G.g,k}:{m:G.kind||'wrong',k};
+  r.d=dayKey();try{localStorage.setItem(RKEY(),JSON.stringify(r));}catch(e){}
+}
+const helpBtn=()=>'<button class="helpbtn" data-act="teach">🙋 教我</button>';
+function teach(){   // 唔識就撳「教我」：亮出正確答案＋讀出嚟，再撳一下就過關（冇紅叉、冇答錯聲；記成「未識」，之後喺複習再出）
+  if(!G||G.lock||G.taught)return;
+  if(G.g==='order'){const b=app.querySelector(`.choice[data-n="${G.seq[G.si]}"]`);if(b){G.miss++;b.classList.add('teach');say(CN[G.seq[G.si]],'yue');}return;}
+  if(G.g==='pickall'){G.miss++;app.querySelectorAll('.pgrid .choice').forEach((b,i)=>{if(G.cells[i].b&&!b.disabled)b.classList.add('teach');});say('呢啲係'+G.nm,'yue');return;}
+  const q=G.qs&&G.qs[G.r];if(!q)return;
+  G.taught=true;G.streak=0;G.miss++;penalize(q.kw,q.lang||G.lang);
+  const cs=app.querySelectorAll('.choice'),rb=cs[q.a];
+  cs.forEach(x=>{if(x!==rb){x.disabled=true;x.classList.add('dim');}});
+  if(rb){rb.classList.add('teach');try{rb.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}}
+  app.querySelector('.helpbtn')?.remove();
+  if(q.ok)q.ok();else if(q.kw)say(q.kw,q.lang==='q'?'yue':(q.lang||G.lang));else if(q.sayLang)say(q.say,q.sayLang);else{const a=((rb&&rb.textContent)||'').replace(/[^\p{L}\p{N}]/gu,'');if(a)say(a,'yue');}
+}
 function quizRound(){
-  const q=G.qs[G.r];G.lock=false;G.miss=0;G.rs=[q.say,q.sayLang||G.lang];
+  const q=G.qs[G.r];G.lock=false;G.taught=false;G.miss=0;G.rs=[q.say,q.sayLang||G.lang];saveResume(q.kw||q.qid||'');
   renderGame(`${dots()}<div class="qcard">${q.prompt||''}${q.ask?`<p class="ask">${esc(q.ask)}</p>`:''}</div>${replayBtn()}
-    <div class="choices ${q.wide?'col':'row'}" style="--n:${q.opts.length}">${q.opts.map((o,i)=>`<button class="choice" data-act="pick" data-i="${i}">${o}</button>`).join('')}</div>`);
+    <div class="choices ${q.wide?'col':'row'}" style="--n:${q.opts.length}">${q.opts.map((o,i)=>`<button class="choice" data-act="pick" data-i="${i}">${o}</button>`).join('')}</div>${helpBtn()}`);
   {const ch=app.querySelector('.choices');if(ch){let m=1;ch.querySelectorAll('.word').forEach(wd=>{m=Math.max(m,wd.querySelectorAll('.tz').length);});ch.style.setProperty('--kc',m);}}
   const fm=app.querySelector('.mascot.feed');if(fm)fm.style.fontSize=(78+G.r*16)+'px';
   say(...G.rs);
@@ -1776,6 +1809,12 @@ function quizRound(){
 function pick(b){
   if(G.lock)return;
   const i=+b.dataset.i,q=G.qs[G.r];
+  if(G.taught){   // 「教我」之後撳返亮住嗰張：過關，唔加星星
+    if(i!==q.a)return;
+    G.lock=true;G.taught=false;clearResume();b.classList.remove('teach');b.classList.add('right');burst(b);chime(true);toast('學會了！👍',1400);
+    setTimeout(gd(()=>{say('學識喇！','yue');afterSpeech(gd(()=>{G.r++;G.r>=G.total?finish():quizRound();}),900);}),500);return;
+  }
+  clearResume();app.querySelector('.helpbtn')?.remove();
   if(i===q.a){
     G.lock=true;b.classList.add('right');burst(b);feedFly(b,q);award(q.kw,G.miss===0,q.lang,q.qid||'r'+G.r);chime(true);   // 題目編號：內容固定嘅題用 qid／字；隨機產生嘅題用「第幾題」
     G.streak=G.miss===0?(G.streak||0)+1:0;
@@ -1861,15 +1900,15 @@ function orderRound(){   // 3–5 個數字；有時由少到多、有時由多�
   const k=3+Math.floor(Math.random()*3),desc=Math.random()<.35,useGrp=k===3&&!desc&&G.r%2===1,e=rand(EMO)[0];
   G.seq=Array.from({length:k},(_,i)=>desc?k-i:i+1);G.si=0;G.miss=0;
   const msg=desc?'由大到小，依序按':useGrp?'由少到多，依序按':`從 1 開始，依序按`;
-  G.rs=[desc?`由${CN[k]}開始，倒轉數落嚟，順序撳`:useGrp?'由少到多，順序撳':'由一開始，順序撳','yue'];
+  G.rs=[desc?`由${CN[k]}開始，倒轉數落嚟，順序撳`:useGrp?'由少到多，順序撳':'由一開始，順序撳','yue'];saveResume('');
   renderGame(`${dots()}<div class="qcard"><p class="ask">${msg}</p>${desc?`<p class="small">從 ${k} 數到 1</p>`:''}</div>${replayBtn()}
-    <div class="choices row" style="--n:${k}">${shuffle(Array.from({length:k},(_,i)=>i+1)).map(n=>`<button class="choice" data-act="ord" data-n="${n}">${useGrp?grp(e,n):numv(n)}</button>`).join('')}</div>`);
+    <div class="choices row" style="--n:${k}">${shuffle(Array.from({length:k},(_,i)=>i+1)).map(n=>`<button class="choice" data-act="ord" data-n="${n}">${useGrp?grp(e,n):numv(n)}</button>`).join('')}</div>${helpBtn()}`);
   say(...G.rs);
 }
 function ord(b){
   const n=+b.dataset.n;
   if(n===G.seq[G.si]){
-    b.classList.add('right');b.disabled=true;say(CN[n],'yue');G.si++;
+    b.classList.remove('teach');b.classList.add('right');b.disabled=true;say(CN[n],'yue');G.si++;if(G.si>=G.seq.length)clearResume();
     if(G.si>=G.seq.length){award(null,G.miss===0,G.lang,'r'+G.r);chime(true);afterSpeech(gd(()=>praiseThen(()=>{G.r++;G.r>=G.total?finish():orderRound();})),1300);}
   }else{
     G.miss++;chime(false);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');
@@ -1898,16 +1937,16 @@ function pickInit(){G.total=G.mix?2:4;pickRound();}
 function pickRound(){
   const t=G.it&&G.it.colors?rand(G.it.colors):pickTarget(Object.keys(COLITEMS),'blue'),nm=SW[t][1],others=Object.keys(COLITEMS).filter(x=>x!==t).flatMap(k=>COLITEMS[k]);
   G.cells=shuffle([...shuffle(COLITEMS[t]).slice(0,3).map(e=>({e,b:1})),...shuffle(others).slice(0,3).map(e=>({e,b:0}))]);
-  G.found=0;G.miss=0;G.nm=nm;G.rs=[`揀晒所有${nm}嘅嘢出嚟`,'yue'];
+  G.found=0;G.miss=0;G.nm=nm;G.rs=[`揀晒所有${nm}嘅嘢出嚟`,'yue'];saveResume('');
   renderGame(`${dots()}<div class="qcard"><p class="ask">請選出所有${nm}的東西</p><p class="small">一共有 3 個</p></div>${replayBtn()}
-    <div class="pgrid">${G.cells.map((c,i)=>`<button class="choice" data-act="pk" data-i="${i}">${pc(c.e)}</button>`).join('')}</div>`);
+    <div class="pgrid">${G.cells.map((c,i)=>`<button class="choice" data-act="pk" data-i="${i}">${pc(c.e)}</button>`).join('')}</div>${helpBtn()}`);
   say(...G.rs);
 }
 function pk(b){
   const c=G.cells[+b.dataset.i];
   if(c.b){
-    b.classList.add('right');b.disabled=true;chime(true);
-    if(++G.found===3){award(null,G.miss===0,G.lang,'r'+G.r);chime(true);afterSpeech(gd(()=>praiseThen(()=>{G.r++;G.r>=G.total?finish():pickRound();})),1300);}
+    b.classList.remove('teach');b.classList.add('right');b.disabled=true;chime(true);
+    if(++G.found===3){clearResume();award(null,G.miss===0,G.lang,'r'+G.r);chime(true);afterSpeech(gd(()=>praiseThen(()=>{G.r++;G.r>=G.total?finish():pickRound();})),1300);}
   }else{
     G.miss++;chime(false);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');say('呢個唔係'+G.nm,'yue');
   }
@@ -1963,6 +2002,7 @@ document.addEventListener('click',e=>{
     case 'open':SUBJ=T.subjects.find(s=>s.id===b.dataset.id);navPush('subj',{id:SUBJ.id});renderSubject();window.scrollTo(0,0);break;
     case 'home':navHome();break;
     case 'endless':startEndless();break;
+    case 'teach':teach();break;
     case 'subjects':goTab('subjects');break;
     case 'back':navBack();break;
     case 'list':LISTI=+b.dataset.i;navPush('list',{id:SUBJ.id,i:LISTI});renderList();window.scrollTo(0,0);break;
