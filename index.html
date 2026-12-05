@@ -546,6 +546,18 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 @media (min-width:700px) and (max-height:760px){   /* 矮嘅螢幕（手提電腦、橫放平板）：首頁收緊啲，唔使碌 */
  .khome{gap:12px}.khome>.hello{margin-bottom:0}.hmas{width:80px;height:80px}.kbtns{max-width:440px}.khome>.eggbox{margin-top:8px}
 }
+/* 首頁：標題、恐龍、掣、蛋全部置中，大細比例一致（電腦唔好左一忽中一忽） */
+#app:has(>.khome)>.top{justify-content:center;text-align:center}
+#app:has(>.khome) .brand{justify-content:center}
+.khome{gap:14px}.khome .hmas{width:130px;height:130px}.khome .bubble{font-size:24px}
+.khome .kbtns{max-width:480px;gap:clamp(24px,5vw,40px)}
+.khome>.hello{margin-bottom:6px}.khome>.eggbox{margin-top:16px}
+#tabbar{justify-content:center}#tabbar button{max-width:170px}
+@media (min-width:700px) and (max-height:760px){.khome .hmas{width:90px;height:90px}.khome .kbtns{max-width:400px}.khome>.eggbox{margin-top:4px}#app:has(>.khome){gap:10px}}
+/* 兩個正方形掣入面嘅圖同字按掣嘅闊度縮放，矮螢幕都唔會爆出掣 */
+.khome .kbtns .bigplay,.khome .kbtns .subjlink{container-type:inline-size;gap:3cqw;overflow:hidden}
+.khome .kbtns .bp-ico{font-size:30cqw;line-height:1.1}
+.khome .kbtns .bp-t{font-size:17cqw;line-height:1.18}
 </style>
 </head>
 <body>
@@ -677,7 +689,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 21:02';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:03';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1343,7 +1355,7 @@ function tabs(active){
 let UIZ=1;
 function fitScreen(){
   const w=innerWidth,h=innerHeight;
-  UIZ=w>=1100?Math.max(1,Math.min(1.7,w/1100,h/720)):1;
+  UIZ=w>=1100?Math.max(1,Math.min(1.35,w/1280,h/800)):1;
   UIZ=Math.round(UIZ*100)/100;
   document.documentElement.style.setProperty('--uiz',UIZ);
 }
