@@ -1471,7 +1471,7 @@ function songsPanel(){   // 全部歌曲／兒歌（冇遊戲）一個清單：�
   return rows.length?`<section class="panel"><h2 class="sec">歌曲與兒歌</h2>${rows.join('')}<p class="small">這些歌沒有遊戲，所以不放在首頁。複習完一首就按一下勾起來。</p></section>`:'';
 }
 /* ============ 家長分頁：正方形卡片，撳入去先睇內容（唔使一路碌落去） ============ */
-const PSECS={usage:['⏱️','使用時間'],songs:['🎵','歌曲與兒歌'],levels:['📊','難度與時間'],sched:['📅','評估日程'],notes:['📌','學校備註']};
+const PSECS={usage:['⏱️','使用時間'],levels:['📊','難度與時間'],sched:['📅','評估日程'],songs:['🎵','歌曲與兒歌'],notes:['📌','學校備註']};
 let PSEC='usage';
 function renderParent(){
   G=null;SUBJ=null;LOGVIEW=false;ROOT='parent';hush();
