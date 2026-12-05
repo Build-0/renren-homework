@@ -528,6 +528,9 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 .helpbtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .choices>.choice.teach,.pgrid .choice.teach{opacity:1;background:#CFF3DC!important;border:5px solid var(--leaf)!important;animation:teachglow .9s ease-in-out infinite}
 @keyframes teachglow{50%{transform:scale(1.05);box-shadow:0 0 0 8px color-mix(in srgb,var(--leaf) 35%,transparent)}}
+.pgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:620px;width:100%;margin-inline:auto}
+@media (min-width:640px){.pgrid2{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pcard{aspect-ratio:1;min-height:0;gap:14px}.pgrid2 .pcard .ci{font-size:52px;line-height:1.3;display:block}.pgrid2 .pcard b{font-size:20px}
 </style>
 </head>
 <body>
@@ -659,7 +662,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 20:53';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 20:54';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1434,38 +1437,50 @@ function songsPanel(){   // 全部歌曲／兒歌（冇遊戲）一個清單：�
     return `<div class="sgroup"><h3>${esc(s.name)}</h3><div class="songs sgrid">${btns}</div></div>`;}).filter(Boolean);
   return rows.length?`<section class="panel"><h2 class="sec">歌曲與兒歌</h2>${rows.join('')}<p class="small">這些歌沒有遊戲，所以不放在首頁。複習完一首就按一下勾起來。</p></section>`:'';
 }
+/* ============ 家長分頁：正方形卡片，撳入去先睇內容（唔使一路碌落去） ============ */
+const PSECS={usage:['⏱️','使用時間'],songs:['🎵','歌曲與兒歌'],levels:['📊','難度與時間'],sched:['📅','評估日程'],notes:['📌','學校備註']};
+let PSEC='usage';
 function renderParent(){
+  G=null;SUBJ=null;LOGVIEW=false;ROOT='parent';hush();
+  const cards=Object.entries(PSECS).filter(([k])=>k!=='songs'||songsPanel()).map(([k,[ic,name]])=>`<button class="scard pcard" data-act="psec" data-k="${k}"><span class="ci" aria-hidden="true">${ic}</span><b>${name}</b></button>`).join('');
+  app.innerHTML=`
+    <header class="top"><h1 class="pgtitle">👪 家長</h1></header>
+    <div class="pgrid2">${cards}</div>
+    <footer class="foot">內容跟足學校《${esc(T.year)} 年度${esc(T.name)}複習大綱》。星星同進度會同步到所有裝置。<br>貼紙圖示：Microsoft Fluent Emoji 3D（MIT 授權）<br>版本 ${APP_VER}</footer>`;
+  tabs('parent');
+}
+function renderParentSec(){
   G=null;SUBJ=null;LOGVIEW=false;ROOT='parent';hush();
   const byDate=(a,b)=>nextDate(a).localeCompare(nextDate(b));
   const rows=[...T.subjects].sort(byDate).map(s=>{
     const lv=LEVELS[s.level],ms=memStats(s);
     return `<div class="prow"><b>${esc(s.name)}</b><span>${lv?`${lv[0]} ${lv[1]}`:''}</span><span>${s.minutes?`約 ${s.minutes} 分鐘`:''}・${subjCount(s)} 項</span><span class="pm">${ms.tot?`已記住 ${ms.got}／${ms.tot} 字${ms.due?`・${ms.due} 個要複習`:''}`:''}</span></div>`;
   }).join('');
-  app.innerHTML=`
-    <header class="top"><h1 class="pgtitle">👪 家長</h1></header>
-    <section class="panel">
+  const part={
+    usage:()=>`<section class="panel">
       <h2 class="sec">使用時間</h2>
       <div class="usage"><button class="btn ghost tbtn ${timerOn?'on':''}" id="timerBtn" data-act="timer">${timerLabel()}</button><span><span id="usage">${usageText()}</span> <button class="linkbtn" data-act="usagelog">查看記錄 ›</button></span></div>
       <p class="small">要按「開始計時」才會統計，閒置 5 分鐘自動結束。</p>
-    </section>
-    ${songsPanel()}
-    <section class="panel">
+    </section>`,
+    songs:()=>songsPanel(),
+    levels:()=>`<section class="panel">
       <h2 class="sec">各科難度與複習時間</h2>
       <div class="ptab">${rows}</div>
       <p class="small">難度是這一次功課內各科互相比較；時間是預計複習總分鐘。</p>
-    </section>
-    <section class="panel">
+    </section>`,
+    sched:()=>`<section class="panel">
       <h2 class="sec">評估日程</h2>
       <ul class="sched">${T.schedule.map(r=>`
         <li class="${daysTo(r.date)<0?'gone':''}"><span class="d">${fmt(r.date)}</span><span class="s">${r.subjects.join('、')}</span><span class="tag">${r.pre?'提前評估':'評估'}</span></li>`).join('')}
       </ul>
       <p class="small">${esc(T.skillNote)}</p>
-    </section>
-    <section class="panel">
+    </section>`,
+    notes:()=>`<section class="panel">
       <h2 class="sec">學校備註</h2>
       <ol class="notes">${T.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>
-    </section>
-    <footer class="foot">內容跟足學校《${esc(T.year)} 年度${esc(T.name)}複習大綱》。星星同進度會同步到所有裝置。<br>貼紙圖示：Microsoft Fluent Emoji 3D（MIT 授權）<br>版本 ${APP_VER}</footer>`;
+    </section>`
+  }[PSEC];
+  app.innerHTML=`<div class="bar"><button class="back" data-act="back">‹ 返回</button><div class="g-title">${PSECS[PSEC][1]}</div></div>${part()}`;
   tabs('parent');
 }
 
@@ -1981,6 +1996,7 @@ function showView(st){
   if(v==='list'&&st.id){SUBJ=T.subjects.find(s=>s.id===st.id)||SUBJ;if(SUBJ&&SUBJ.items[st.i]){LISTI=st.i;renderList();return;}}
   if((v==='subj'||v==='game')&&st.id){SUBJ=T.subjects.find(s=>s.id===st.id)||SUBJ;if(SUBJ){renderSubject();return;}}
   if(v==='log'){renderUsageLog();return;}
+  if(v==='psec'&&st.id&&PSECS[st.id]){PSEC=st.id;ROOT='parent';renderParentSec();return;}
   if(ROOTS.includes(v))ROOT=v;
   renderRoot(ROOT);
 }
@@ -2007,6 +2023,7 @@ document.addEventListener('click',e=>{
     case 'back':navBack();break;
     case 'list':LISTI=+b.dataset.i;navPush('list',{id:SUBJ.id,i:LISTI});renderList();window.scrollTo(0,0);break;
     case 'tab':goTab(b.dataset.t);break;
+    case 'psec':PSEC=b.dataset.k;navPush('psec',{id:PSEC});renderParentSec();window.scrollTo(0,0);break;
     case 'usagelog':navPush('log');renderUsageLog();window.scrollTo(0,0);break;
     case 'review':if(reviewCandidates(b.dataset.k||'wrong').length)navPush('game');startReview(b.dataset.k||'wrong');window.scrollTo(0,0);break;
     case 'subj':navToSubject();break;
