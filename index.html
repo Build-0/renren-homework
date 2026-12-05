@@ -541,6 +541,11 @@ body.hastabs .newver{bottom:calc(84px + env(safe-area-inset-bottom,0px))}   /* �
 #zoom .zw.en{font-family:var(--print)}
 #zoom .znav{display:flex;gap:28px;align-items:center}#zoom .znav .round{width:76px;height:76px;font-size:34px}
 .choices>.choice.hint{outline:5px solid var(--sky);outline-offset:2px;transform:scale(1.05)}
+/* 螢幕自適應 */
+#app,#tabbar{zoom:var(--uiz,1)}
+@media (min-width:700px) and (max-height:760px){   /* 矮嘅螢幕（手提電腦、橫放平板）：首頁收緊啲，唔使碌 */
+ .khome{gap:12px}.khome>.hello{margin-bottom:0}.hmas{width:80px;height:80px}.kbtns{max-width:440px}.khome>.eggbox{margin-top:8px}
+}
 </style>
 </head>
 <body>
@@ -672,7 +677,7 @@ setInterval(()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else{lastTick=Date.now();checkUpdate();}});
 
 /* ============ 版本更新提示（每次發佈要同時改 APP_VER 同 version.json） ============ */
-const APP_VER='2026-12-05 20:57';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
+const APP_VER='2026-12-05 21:00';   // 發佈時間（香港時間）；頁尾直接顯示，同 version.json 要一樣
 let lastChk=0,updSnooze=0;
 async function checkUpdate(){
   if(Date.now()<updSnooze)return;
@@ -1333,6 +1338,15 @@ function tabs(active){
   [['review','wrong'],['revisit','old']].forEach(([id,k])=>{let n=0;try{n=reviewCandidates(k).length;}catch(e){}
     const bd=t.querySelector(`[data-t="${id}"] .bd`);if(bd){bd.textContent=n>9?'9+':n;bd.hidden=!n;}});
 }
+/* 螢幕自適應：大螢幕（電腦）按螢幕大小成個介面等比放大；手機、平板維持原本版面 */
+let UIZ=1;
+function fitScreen(){
+  const w=innerWidth,h=innerHeight;
+  UIZ=w>=1100?Math.max(1,Math.min(1.7,w/1100,h/720)):1;
+  UIZ=Math.round(UIZ*100)/100;
+  document.documentElement.style.setProperty('--uiz',UIZ);
+}
+addEventListener('resize',fitScreen);fitScreen();
 function renderRoot(v){
   v=v||ROOT;
   if(v==='stickers')renderStickers();else if(v==='parent')renderParent();else if(v==='subjects')renderSubjectsHome();else renderHome();
@@ -1628,7 +1642,7 @@ function feedFly(b,q){
   if(!q.feed){m.classList.add('chomp');return;}
   const a=b.getBoundingClientRect(),c=m.getBoundingClientRect();
   b.style.animation='none';b.style.zIndex=30;b.style.transition='transform .55s ease-in,opacity .55s';
-  b.style.transform=`translate(${c.left+c.width/2-a.left-a.width/2}px,${c.top+c.height/2-a.top-a.height/2}px) scale(.15)`;b.style.opacity='0';
+  b.style.transform=`translate(${(c.left+c.width/2-a.left-a.width/2)/UIZ}px,${(c.top+c.height/2-a.top-a.height/2)/UIZ}px) scale(.15)`;b.style.opacity='0';
   setTimeout(()=>{m.classList.add('chomp');},450);
 }
 function burst(el){   // 答啱：喺嗰粒掣爆出一把星星，車車向前衝
